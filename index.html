@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tic-Tac-Toe — 2 Players</title>
+  <style>
+    :root{
+      --bg: #0f172a;        /* slate-900 */
+      --panel: #111827;     /* gray-900 */
+      --muted: #94a3b8;     /* slate-400 */
+      --text: #e5e7eb;      /* gray-200 */
+      --accent: #22d3ee;    /* cyan-400 */
+      --accent-2: #a78bfa;  /* violet-400 */
+      --win: #22c55e;       /* green-500 */
+      --lose: #ef4444;      /* red-500 */
+    }
+    * { box-sizing: border-box; }
+    body{
+      margin:0; min-height:100svh; display:grid; place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Noto Sans", "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1000px 600px at 10% 10%, #111827 0%, #0b1220 40%, var(--bg) 100%);
+      color: var(--text);
+    }
+    .app{ width:min(960px, 92vw); }
+    header{ text-align:center; margin: 20px 0 14px; }
+    h1{ margin:0; font-size: clamp(24px, 4vw, 36px); letter-spacing: 0.5px; }
+    p.sub{ margin:6px 0 0; color: var(--muted); font-size: 0.95rem; }
+
+    .panel{ background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    /* Name form */
+    .names{ display:grid; gap:12px; grid-template-columns: 1fr 1fr; align-items:end; }
+    .names .field{ display:flex; flex-direction:column; gap:6px; }
+    label{ color: var(--muted); font-size: 0.9rem; }
+    input[type="text"]{
+      background:#0b1220; color: var(--text); border:1px solid rgba(255,255,255,0.1);
+      padding: 10px 12px; border-radius: 12px; outline: none; font-size: 1rem;
+    }
+    .actions{ display:flex; gap:10px; justify-content:flex-end; grid-column: 1 / -1; }
+    button{
+      border:1px solid rgba(255,255,255,0.14); background: #111827; color: var(--text);
+      padding: 10px 14px; border-radius: 12px; cursor:pointer; font-weight:600; letter-spacing:.2px;
+      transition: transform .05s ease, background .2s ease, border-color .2s ease;
+    }
+    button:hover{ background:#0f172a; border-color: rgba(255,255,255,0.25); }
+    button:active{ transform: translateY(1px) scale(0.99); }
+
+    .game{ margin-top: 18px; display:grid; gap:16px; grid-template-columns: 280px 1fr; }
+    @media (max-width: 700px){ .game{ grid-template-columns: 1fr; } }
+
+    .scoreboard{ display:grid; gap:10px; align-content:start; }
+    .card{ padding:14px; border:1px solid rgba(255,255,255,0.08); border-radius: 14px; background:#0b1220; }
+    .row{ display:flex; justify-content:space-between; align-items:center; }
+    .name{ font-weight:700; }
+    .badge{ font-size:.85rem; color: var(--muted); }
+
+    .turn{ font-size: 1.05rem; }
+    .turn strong{ color: var(--accent); }
+
+    .grid{ display:grid; grid-template-columns: repeat(3, min(22vw, 120px)); grid-auto-rows: min(22vw, 120px); gap: 10px; justify-content:center; }
+    @media (min-width: 960px){ .grid{ grid-template-columns: repeat(3, 140px); grid-auto-rows: 140px; } }
+
+    .cell{
+      display:grid; place-items:center; font-size: clamp(38px, 8vw, 64px);
+      font-weight: 800; background:#0b1220; border:1px solid rgba(255,255,255,0.1);
+      border-radius: 18px; user-select:none; cursor:pointer; position:relative;
+      transition: background .2s ease, transform .06s ease, border-color .2s ease;
+    }
+    .cell:hover{ background:#0f172a; border-color: rgba(255,255,255,0.2); }
+    .cell:active{ transform: translateY(1px) scale(0.99); }
+    .cell.win{ outline: 3px solid var(--win); box-shadow: 0 0 0 3px rgba(34,197,94,0.15) inset; }
+    .cell.disabled{ pointer-events:none; opacity: 0.7; }
+
+    .controls{ display:flex; gap:8px; flex-wrap:wrap; }
+    .meta{ color: var(--muted); font-size:.95rem; }
+    .symbol-x{ color: var(--accent); text-shadow: 0 0 12px rgba(34,211,238,0.25); }
+    .symbol-o{ color: var(--accent-2); text-shadow: 0 0 12px rgba(167,139,250,0.25); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>🎮 Tic‑Tac‑Toe — Two Players</h1>
+      <p class="sub">Enter player names, then play. Player 1 is <strong>X</strong>; Player 2 is <strong>O</strong>.</p>
+    </header>
+
+    <section class="panel names" id="nameForm" aria-labelledby="nameHeading">
+      <h2 id="nameHeading" class="sr-only" style="position:absolute;left:-9999px;">Enter player names</h2>
+      <div class="field">
+        <label for="p1">Player 1 (X)</label>
+        <input id="p1" type="text" placeholder="e.g., Alex" autocomplete="off" required />
+      </div>
+      <div class="field">
+        <label for="p2">Player 2 (O)</label>
+        <input id="p2" type="text" placeholder="e.g., Sam" autocomplete="off" required />
+      </div>
+      <div class="actions">
+        <button id="swap" type="button" title="Swap names">Swap</button>
+        <button id="start" type="button">Start Game</button>
+      </div>
+    </section>
+
+    <section class="game" aria-live="polite" aria-atomic="true">
+      <aside class="scoreboard">
+        <div class="card">
+          <div class="row"><span class="name" id="nameX">Player 1</span><span class="badge">X</span></div>
+          <div class="row"><span>Wins</span><strong id="winsX">0</strong></div>
+        </div>
+        <div class="card">
+          <div class="row"><span class="name" id="nameO">Player 2</span><span class="badge">O</span></div>
+          <div class="row"><span>Wins</span><strong id="winsO">0</strong></div>
+        </div>
+        <div class="card">
+          <div class="turn" id="turnText">Ready to start…</div>
+        </div>
+        <div class="controls">
+          <button id="resetRound" type="button">↻ Reset Board</button>
+          <button id="newMatch" type="button">⟳ New Match</button>
+        </div>
+        <div class="meta">Tip: X always starts the first round; afterwards the starter alternates.</div>
+      </aside>
+
+      <main>
+        <div class="grid" id="grid" role="grid" aria-label="Tic Tac Toe board">
+          <!-- 9 cells injected by JS -->
+        </div>
+      </main>
+    </section>
+  </div>
+
+  <script>
+    const gridEl = document.getElementById('grid');
+    const turnText = document.getElementById('turnText');
+    const winsXEl = document.getElementById('winsX');
+    const winsOEl = document.getElementById('winsO');
+    const nameXEl = document.getElementById('nameX');
+    const nameOEl = document.getElementById('nameO');
+
+    const p1Input = document.getElementById('p1');
+    const p2Input = document.getElementById('p2');
+
+    const startBtn = document.getElementById('start');
+    const swapBtn = document.getElementById('swap');
+    const resetRoundBtn = document.getElementById('resetRound');
+    const newMatchBtn = document.getElementById('newMatch');
+
+    const nameForm = document.getElementById('nameForm');
+
+    // Game state
+    let board = Array(9).fill(null); // values: 'X','O', or null
+    let xIsNext = true; // true => X's turn
+    let gameOver = false;
+    let wins = { X: 0, O: 0 };
+    let roundStarter = 'X'; // alternates after each round
+    let players = { X: 'Player 1', O: 'Player 2' };
+
+    // Initialize board UI
+    function buildGrid(){
+      gridEl.innerHTML = '';
+      for(let i=0;i<9;i++){
+        const btn = document.createElement('button');
+        btn.className = 'cell';
+        btn.setAttribute('role','gridcell');
+        btn.setAttribute('aria-label', `Cell ${i+1}`);
+        btn.addEventListener('click', () => handleMove(i, btn));
+        gridEl.appendChild(btn);
+      }
+    }
+
+    function setNames(xName, oName){
+      players.X = xName?.trim() || 'Player 1';
+      players.O = oName?.trim() || 'Player 2';
+      nameXEl.textContent = players.X;
+      nameOEl.textContent = players.O;
+      localStorage.setItem('ttt_names', JSON.stringify(players));
+    }
+
+    function announceTurn(){
+      const symbol = xIsNext ? 'X' : 'O';
+      const name = players[symbol];
+      turnText.innerHTML = `Turn: <strong>${name}</strong> (<span class="${symbol==='X'?'symbol-x':'symbol-o'}">${symbol}</span>)`;
+    }
+
+    function handleMove(index, btn){
+      if(gameOver || board[index]) return;
+      const symbol = xIsNext ? 'X' : 'O';
+      board[index] = symbol;
+      btn.textContent = symbol;
+      btn.classList.add(symbol==='X' ? 'symbol-x' : 'symbol-o');
+
+      const result = calculateResult(board);
+      if(result){
+        endRound(result);
+      }else{
+        xIsNext = !xIsNext;
+        announceTurn();
+      }
+    }
+
+    function calculateResult(b){
+      const lines = [
+        [0,1,2],[3,4,5],[6,7,8], // rows
+        [0,3,6],[1,4,7],[2,5,8], // cols
+        [0,4,8],[2,4,6]          // diagonals
+      ];
+      for(const [a,b2,c] of lines){
+        if(b[a] && b[a] === b[b2] && b[a] === b[c]){
+          return { winner: b[a], line: [a,b2,c] };
+        }
+      }
+      if(b.every(Boolean)) return { draw: true };
+      return null;
+    }
+
+    function endRound(result){
+      gameOver = true;
+      const cells = [...gridEl.children];
+      if(result.draw){
+        turnText.textContent = 'Draw! No winner this round.';
+        cells.forEach(c => c.classList.add('disabled'));
+      }else if(result.winner){
+        // Highlight the winning cells
+        result.line.forEach(i => cells[i].classList.add('win'));
+        cells.forEach(c => c.classList.add('disabled'));
+        wins[result.winner]++;
+        winsXEl.textContent = wins.X;
+        winsOEl.textContent = wins.O;
+        const symbol = result.winner;
+        const name = players[symbol];
+        turnText.innerHTML = `🏆 <strong>${name}</strong> wins this round with <span class="${symbol==='X'?'symbol-x':'symbol-o'}">${symbol}</span>!`;
+      }
+      // Alternate starter for next round
+      roundStarter = roundStarter === 'X' ? 'O' : 'X';
+    }
+
+    function resetBoard(){
+      board = Array(9).fill(null);
+      gameOver = false;
+      buildGrid();
+      xIsNext = (roundStarter === 'X');
+      announceTurn();
+    }
+
+    function newMatch(){
+      wins = { X:0, O:0 };
+      winsXEl.textContent = '0';
+      winsOEl.textContent = '0';
+      roundStarter = 'X';
+      resetBoard();
+    }
+
+    // Event listeners
+    startBtn.addEventListener('click', () => {
+      setNames(p1Input.value, p2Input.value);
+      nameForm.classList.add('panel'); // keep style, but collapse? We'll simply disable inputs
+      p1Input.disabled = true; p2Input.disabled = true; startBtn.disabled = true; swapBtn.disabled = true;
+      resetBoard();
+    });
+
+    swapBtn.addEventListener('click', () => {
+      const a = p1Input.value; p1Input.value = p2Input.value; p2Input.value = a;
+    });
+
+    resetRoundBtn.addEventListener('click', resetBoard);
+    newMatchBtn.addEventListener('click', newMatch);
+
+    // Load stored names if any
+    (function init(){
+      buildGrid();
+      const saved = localStorage.getItem('ttt_names');
+      if(saved){
+        try{
+          const obj = JSON.parse(saved);
+          if(obj.X) p1Input.value = obj.X;
+          if(obj.O) p2Input.value = obj.O;
+        }catch(e){}
+      }
+      announceTurn();
+    })();
+  </script>
+</body>
+</html>
